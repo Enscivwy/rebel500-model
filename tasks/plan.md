@@ -39,10 +39,14 @@ model's own engineering tables as model-study estimates.
 ### Checkpoint C
 - [x] T11 Blender exporter + fake-bpy tests + mac-export-prompt + scripts zip
 - [x] T12 Fixture generator, Playwright + axe e2e, README
+### Phase 2: full-fidelity Blender export
+- [x] T13 Quantise and meshopt the export (16-bit positions per part, 8-bit normals, error-checked): 42.6 MB, ≤ 0.011 mm
+- [x] T14 Rig slimmer (`npm run rig`) and the schema 2 rig contract: 21.5 MB -> 46 kB, ≤ 0.0004 mm from the full tables
+- [x] T15 Swap in the export and the real rig (1,308 rigid parts, 15 morph-target lines); drop the interim notes
 
 ## Risks
 | Risk | Impact | Mitigation |
 | --- | --- | --- |
 | 8.1 M triangles under SwiftShader e2e | slow tests | e2e on bbox fixture; real model only for screenshots |
-| Rig needs Blender evaluation | rig absent until export | rig panel disabled with a note; fixture rig.json for tests |
-| Viewer precision 1/16 mm | measurements rounded | stated in the inspector/README |
+| Rig needs Blender evaluation | rig absent until export | done: exported, slimmed and verified; fixture rig.json for tests |
+| Viewer precision 1/16 mm | measurements rounded | replaced by the Blender export (≤ 0.011 mm), stated in the inspector/README |
