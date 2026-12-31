@@ -7,21 +7,21 @@ import { ModelLoader } from './state/model-loader';
 import { SelectionStore } from './state/selection-store';
 import { UrlStateService } from './state/url-state';
 import { WorkbenchCommands } from './state/workbench-commands';
+import { DebugWindow } from './ui/debug/debug-window';
 import { PartTree } from './ui/part-tree';
 import { ShortcutOverlay } from './ui/shortcut-overlay';
 import { SidePanel } from './ui/side-panel';
-import { StatsPanel } from './ui/stats-panel';
 import { StatusStrip } from './ui/status-strip';
 import { WorkbenchToolbar } from './ui/workbench-toolbar';
 
 /**
- * The workbench page: top bar, parts panel, the full-size 3D view, the side panel
- * and the status strip. Starts loading, restores the URL state and handles the
+ * The workbench page: top bar, parts panel, the full-size 3D view, the side panel,
+ * the debug stats window (when open) and the status strip. Starts loading, restores the URL state and handles the
  * keyboard shortcuts.
  */
 @Component({
   selector: 'app-workbench-page',
-  imports: [WorkbenchCanvas, WorkbenchToolbar, PartTree, SidePanel, StatsPanel, StatusStrip, ShortcutOverlay],
+  imports: [WorkbenchCanvas, WorkbenchToolbar, PartTree, SidePanel, DebugWindow, StatusStrip, ShortcutOverlay],
   template: `
     <div class="grid h-screen grid-rows-[auto_minmax(0,1fr)_auto]">
       <header><h1 class="sr-only">Rebel 500 workbench</h1><wb-toolbar /></header>
@@ -29,9 +29,6 @@ import { WorkbenchToolbar } from './ui/workbench-toolbar';
         <main class="stage absolute inset-0" aria-label="3D view">
           <div class="absolute inset-0" aria-hidden="true"><app-workbench-canvas /></div>
           <p class="sr-only">Drag to turn, right-drag or Shift-drag to pan, scroll to zoom, click to select. Press ? for shortcuts.</p>
-          @if (display.statsOpen()) {
-            <div class="absolute bottom-3 left-1/2 -translate-x-1/2"><wb-stats-panel /></div>
-          }
         </main>
         @if (display.partsOpen()) {
           <aside aria-label="Parts" class="absolute inset-y-0 left-0 flex w-80 flex-col border-r border-rule bg-sheet">
@@ -42,6 +39,9 @@ import { WorkbenchToolbar } from './ui/workbench-toolbar';
           <aside aria-label="Panel" class="absolute inset-y-0 right-0 flex w-[23rem] flex-col border-l border-rule bg-sheet">
             <wb-side-panel />
           </aside>
+        }
+        @if (display.statsOpen()) {
+          <wb-debug-window />
         }
       </div>
       <wb-status-strip />

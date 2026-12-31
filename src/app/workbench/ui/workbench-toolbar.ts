@@ -47,7 +47,7 @@ const MODES: readonly { readonly id: DisplayMode; readonly label: string; readon
       @if (sourceNote(); as note) {
         <span class="mr-2 rounded border border-rule px-2 py-0.5 text-small" [attr.title]="note.detail">{{ note.label }}</span>
       }
-      <button type="button" class="tool" aria-keyshortcuts="S" [attr.aria-pressed]="display.statsOpen()" (click)="commands.run('toggle-stats')">Stats</button>
+      <button type="button" class="tool" aria-keyshortcuts="\` S" title="Debug stats window (\` or S)" [attr.aria-pressed]="display.statsOpen()" (click)="commands.run('toggle-stats')">Stats</button>
       <button type="button" class="tool" aria-keyshortcuts="[" [attr.aria-pressed]="display.partsOpen()" (click)="commands.run('toggle-parts')">Parts</button>
       <button type="button" class="tool" aria-keyshortcuts="]" [attr.aria-pressed]="display.inspectorOpen()" (click)="commands.run('toggle-inspector')">Panel</button>
       <button type="button" class="tool" aria-keyshortcuts="?" aria-label="Keyboard shortcuts" (click)="commands.run('help')">?</button>
