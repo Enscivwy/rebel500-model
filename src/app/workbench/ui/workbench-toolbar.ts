@@ -70,12 +70,11 @@ export class WorkbenchToolbar {
     return model ? `${model.label} (${model.code}), model study ${model.revision}` : '';
   });
 
-  /** What geometry is on screen, when it is not the Blender export. */
+  /** A badge when the fixture boxes are on screen instead of the model's geometry. */
   protected readonly sourceNote = computed(() => {
     const model = this.data.catalog()?.model;
     if (!model) return null;
     if (model.source === 'fixture') return { label: 'Fixture boxes', detail: 'Every part drawn as its bounding box; real geometry is in models/.' };
-    if (model.source === 'viewer') return { label: 'Viewer geometry, 1/16 mm', detail: model.precision };
     return null;
   });
 }

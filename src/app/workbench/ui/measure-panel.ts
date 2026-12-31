@@ -50,9 +50,11 @@ export class MeasurePanel {
     { id: 'angle', label: 'Angle' },
   ];
 
-  protected readonly precision = computed(() =>
-    this.data.catalog()?.model.source === 'viewer' ? 'Geometry is rounded to 1/16 mm, so readings carry about ±0.1 mm.' : '',
-  );
+  /** How exactly the geometry under the points is stored (from parts.json); nothing for the fixture boxes. */
+  protected readonly precision = computed(() => {
+    const model = this.data.catalog()?.model;
+    return model && model.source !== 'fixture' ? model.precision : '';
+  });
 
   protected setKind(kind: MeasureKind): void {
     this.measure.setKind(kind);
