@@ -17,7 +17,8 @@
     "compress": "node tools/compress-models.mjs",
     "convert": "python3 tools/data/viewer_to_glb.py",
     "checks": "python3 tools/data/build_checks.py",
-    "test:py": "python3 tools/blender/test_export_rebel.py && python3 tools/data/test_model_common.py"
+    "rig": "python3 tools/data/slim_rig.py",
+    "test:py": "python3 tools/blender/test_export_rebel.py && python3 tools/data/test_model_common.py && python3 tools/data/test_slim_rig.py"
   },
   "packageManager": "npm@10.9.9",
   "engines": {
