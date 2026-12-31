@@ -12,6 +12,8 @@ export interface StatRow {
   readonly id: string;
   readonly label: string;
   readonly value: string;
+  /** Long text (GPU strings, extension lists): shown under its label across the window. */
+  readonly wide?: boolean;
 }
 
 /** One titled group of rows. */
@@ -65,12 +67,12 @@ function rendererRows(s: DebugSnapshot): StatRow[] {
     { id: 'gl-memory', label: 'Geometries / textures / programs', value: `${formatCount(r.geometries)} / ${formatCount(r.textures)} / ${formatCount(r.programs)}` },
     { id: 'pixel-ratio', label: 'Pixel ratio', value: String(Math.round(r.pixelRatio * 100) / 100) },
     { id: 'canvas', label: 'Canvas (CSS, buffer)', value: `${r.canvasCss[0]}×${r.canvasCss[1]}, ${r.canvasBuffer[0]}×${r.canvasBuffer[1]}` },
-    { id: 'gl-version', label: 'Context', value: r.glVersion },
-    { id: 'gpu-vendor', label: 'GPU vendor', value: r.gpuVendor },
-    { id: 'gpu-renderer', label: 'GPU renderer', value: r.gpuRenderer },
+    { id: 'gl-version', wide: true, label: 'Context', value: r.glVersion },
+    { id: 'gpu-vendor', wide: true, label: 'GPU vendor', value: r.gpuVendor },
+    { id: 'gpu-renderer', wide: true, label: 'GPU renderer', value: r.gpuRenderer },
     { id: 'max-texture', label: 'Max texture size', value: formatCount(r.maxTextureSize) },
-    { id: 'extensions', label: 'Extensions', value: supported.length ? supported.join(', ') : 'none of the listed' },
-    { id: 'extensions-missing', label: 'Missing', value: missing.length ? missing.join(', ') : 'none' },
+    { id: 'extensions', wide: true, label: 'Extensions', value: supported.length ? supported.join(', ') : 'none of the listed' },
+    { id: 'extensions-missing', wide: true, label: 'Missing', value: missing.length ? missing.join(', ') : 'none' },
     { id: 'context-lost', label: 'Context lost', value: formatCount(r.contextLost) },
   ];
 }

@@ -68,6 +68,36 @@ describe('statGroups', () => {
     expect(value(SNAPSHOT, 'pick-pass')).toBe('n/a');
   });
 
+  it('puts long GPU strings on their own line', () => {
+    const renderer = {
+      drawCalls: 50,
+      triangles: 8,
+      points: 0,
+      lines: 0,
+      geometries: 1,
+      textures: 2,
+      programs: 3,
+      pixelRatio: 2,
+      canvasCss: [800, 600] as const,
+      canvasBuffer: [1600, 1200] as const,
+      glVersion: 'WebGL 2.0',
+      gpuVendor: 'Vendor',
+      gpuRenderer: 'Renderer',
+      maxTextureSize: 8192,
+      extensions: [
+        { name: 'WEBGL_multi_draw', supported: true },
+        { name: 'KHR_parallel_shader_compile', supported: false },
+      ],
+      contextLost: 0,
+    };
+    const rows = statGroups({ ...SNAPSHOT, renderer }).find((g) => g.id === 'renderer')?.rows ?? [];
+    expect(rows.find((r) => r.id === 'gpu-renderer')?.wide).toBe(true);
+    expect(rows.find((r) => r.id === 'draw-calls')?.wide).toBeUndefined();
+    expect(rows.find((r) => r.id === 'extensions')?.value).toBe('WEBGL_multi_draw');
+    expect(rows.find((r) => r.id === 'extensions-missing')?.value).toBe('KHR_parallel_shader_compile');
+    expect(rows.find((r) => r.id === 'canvas')?.value).toBe('800×600, 1600×1200');
+  });
+
   it('says what is missing instead of inventing it', () => {
     expect(value(SNAPSHOT, 'heap')).toBe('n/a (not reported by this browser)');
     expect(value(SNAPSHOT, 'renderer')).toBe('starting');
