@@ -14,7 +14,24 @@ An interactive 3D workbench for a millimetre-scale model study of a 2018 Honda R
 - Explode by assembly
 - Steering and fork-stroke rig from the model's own Blender drivers: 1,308 rigid parts follow the steering and fork tables, and 15 flexible hoses and leads blend morph targets sampled on an 11 × 4 steer × fork grid
 - Checks layer: cross-assembly shared-volume pairs (teal / orange isolate with previous / next and filter), brake hose sweep, seals and gasket kits, engine fits — all labelled as model-study estimates
-- URL state, bookmarks, parts-list CSV export, PNG screenshot, stats panel (FPS, draw calls, triangles, parts shown)
+- URL state, bookmarks, parts-list CSV export, PNG screenshot
+- Debug stats window (see below)
+
+## Debug stats window
+
+Open it with the toolbar's **Stats** button, the backtick (`` ` ``) or `S`, or a link with `?debug=1` (the open state is kept in the URL like the rest of the view). It floats over the view: drag it by its title, or focus its grip and use the arrow keys (Shift for bigger steps, Home to put it back); **Reset** returns it to its place, the chevron collapses it, and **Copy JSON** copies the full snapshot (the same figures, plus the frame-time series) to the clipboard.
+
+| Group | Figures |
+| --- | --- |
+| Frame | frame rate while drawing, frame time average / p95 / max over the last 2 s with a sparkline, CPU time per frame, frames over 50 ms |
+| Renderer | draw calls, triangles, points and lines summed over every pass of the last frame (solid, paint, ghost); geometries, textures and programs held; pixel ratio, canvas and drawing-buffer size, WebGL version, GPU vendor and renderer (unmasked when the browser allows), max texture size, the extensions the app cares about, lost contexts |
+| Memory | JS heap used and limit (`performance.memory`, Chromium only; otherwise n/a), an estimate of GPU buffer bytes from every geometry's attributes and index |
+| Scene | group files loaded out of the catalogue, bytes downloaded, total load time and the three slowest files, batches, parts total / loaded / visible / hidden / isolated, triangles loaded against drawn, view mode, explode factor, section plane |
+| Picking | last id pass (CPU) and round-trip time, pick count, last picked and hovered part ids, batch pick slots and instance ids against what a pick id carries, the reserved flexible-line slot and its mesh count |
+| Rig | steer and fork, tracks moved at this pose, rigid parts placed by the last pose update, flexible lines drawn with a morph influence, pose update time |
+| Camera | position, target, field of view, near and far planes, distance to the target |
+
+It costs nothing while closed. While open, two frame hooks bracket the bike's passes (renderer counters are summed per frame with `info.autoReset` off, and handed back when the window closes) and the figures refresh four times a second. The canvas draws on demand, so with nothing moving the frame group reads idle; orbit the view to measure. Under a software renderer the CPU time per frame can be far below the frame time, since drawing is queued to the GPU.
 
 ## Stack
 
@@ -38,7 +55,7 @@ Use a desktop browser with WebGL 2. The full bike is about 43 MB of compressed g
 npm run typecheck
 npm test               # unit tests (Vitest)
 npm run fixture        # generate the bounding-box fixture (synthetic rig and flexible lines) in public/models-fixture
-npm run e2e            # Playwright + axe, runs on the fixture
+npm run e2e            # Playwright + axe, runs on the fixture (npx playwright install chromium first)
 npm run test:py        # exporter (fake bpy), shared id rule and rig slimmer tests
 ```
 
