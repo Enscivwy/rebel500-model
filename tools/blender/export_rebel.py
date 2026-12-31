@@ -46,7 +46,7 @@ from model_common import (  # noqa: E402
     SCHEMA_VERSION, assembly_code, assembly_kind, assembly_slug, fiche_group, part_id,
 )
 
-EXPORTER_VERSION = '1.0.0'
+EXPORTER_VERSION = '1.1.0'
 STEER_PROP = 'Steering deg'
 FORK_PROP = 'Fork stroke mm'
 STEER_RANGE = (-35.0, 35.0)
@@ -257,6 +257,9 @@ class Exporter:
             self.scene[STEER_PROP] = float(steer)
         if FORK_PROP in self.scene:
             self.scene[FORK_PROP] = float(fork)
+        # An ID-property write does not tag the depsgraph; without update_tag the
+        # drivers that read these properties are never re-evaluated.
+        self.scene.update_tag()
         self.scene.frame_set(1)
         self.bpy.context.view_layer.update()
 
@@ -465,6 +468,13 @@ class Exporter:
                     continue
                 if now.shape != rest.shape or float(np.max(np.abs(now - rest))) > DEFORM_EPS_MM:
                     deform.add(obj.name)
+        if not movers and not deform:
+            msg = ('RIG_NO_MOTION: nothing moved at the probe poses, so the steering/fork drivers did not evaluate; '
+                   'rerun Blender with --enable-autoexec')
+            self.warnings.append(msg)
+            print(msg, flush=True)
+            self.set_pose(0.0, 0.0)
+            return
         movers -= deform
         inverse = {n: np.linalg.inv(neutral[n]) for n in movers}
 

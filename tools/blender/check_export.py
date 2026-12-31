@@ -97,11 +97,15 @@ def check(folder: Path) -> list[str]:
         deform = rig.get('deform')
         if deform and not (folder / deform['file']).exists():
             failures.append(f"{deform['file']} is missing")
+        if not rig.get('parts') and not deform:
+            failures.append('rig.json has no moving parts: the steering/fork drivers did not evaluate')
         err = rig.get('checkedErrorMm')
         if err is not None and err > 0.05:
             failures.append(f'rig check error {err} mm is over 0.05 mm')
         print(f"rig: {len(rig.get('parts', {}))} rigid parts on {len(rig.get('tracks', []))} tracks, "
               f"{len(deform['parts']) if deform else 0} flexible, check error {err} mm")
+    elif len(ids) > 5000:
+        failures.append('rig.json is missing from a full export')
     else:
         print('rig: no rig.json (the rig stage did not run or the scene has no rig properties)')
     manifest_path = folder / 'manifest.json'

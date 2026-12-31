@@ -154,6 +154,9 @@ class FakeScene:
     def get(self, key, default=None):
         return self.props.get(key, default)
 
+    def update_tag(self):
+        pass
+
     def frame_set(self, _frame):
         pass
 

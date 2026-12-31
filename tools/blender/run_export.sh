@@ -39,10 +39,11 @@ for f in export_rebel.py model_common.py check_export.py; do
 done
 cd "$HERE"
 
+AUTOEXEC=""
 run_blender() { # $1 log, rest args; retries once
   local log="$1"; shift
   for attempt in 1 2; do
-    "$BL" -b "$BLEND" --python-exit-code 1 -P export_rebel.py -- "$@" > "$log" 2>&1
+    "$BL" -b "$BLEND" $AUTOEXEC --python-exit-code 1 -P export_rebel.py -- "$@" > "$log" 2>&1
     if [ $? -eq 0 ] && tail -5 "$log" | grep -q "EXPORT OK"; then return 0; fi
     echo "Attempt $attempt failed. Last 40 lines:" | tee -a "$REPORT"
     tail -40 "$log" | tee -a "$REPORT"
@@ -64,6 +65,14 @@ rm -rf "$OUT"
 START=$(date +%s)
 run_blender "$DL/rebel500-export.log" --out "$OUT" || fail "Full export"
 say "Full export took $(( $(date +%s) - START )) s"
+if grep -q "RIG_NO_MOTION" "$DL/rebel500-export.log"; then
+  say "Steering/fork drivers did not move; re-running with --enable-autoexec"
+  AUTOEXEC="--enable-autoexec"
+  rm -rf "$OUT"
+  run_blender "$DL/rebel500-export.log" --out "$OUT" || fail "Full export (autoexec)"
+  grep -q "RIG_NO_MOTION" "$DL/rebel500-export.log" && fail "Rig still does not move with --enable-autoexec"
+fi
+grep "^rig:" "$DL/rebel500-export.log" | tee -a "$REPORT"
 
 # 5. Check; re-run with a smaller split if a file is over 50 MB
 CHECK="$("$PY" check_export.py "$OUT")"
@@ -81,7 +90,7 @@ say "Files"
 ls -la "$OUT" "$OUT/groups" | tee -a "$REPORT"
 du -sh "$OUT" | tee -a "$REPORT"
 say "Warnings"
-grep -i "WARNING" "$DL/rebel500-export.log" | tee -a "$REPORT" || echo "none" | tee -a "$REPORT"
+grep -i "WARNING" "$DL/rebel500-export.log" | grep -v "janus_bridge" | tee -a "$REPORT" || echo "none" | tee -a "$REPORT"
 say "Manifest summary"
 "$PY" - "$OUT/manifest.json" <<'PYEOF' | tee -a "$REPORT"
 import json, sys
