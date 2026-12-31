@@ -37,7 +37,7 @@ Use a desktop browser with WebGL 2. The full bike is about 43 MB of compressed g
 ```sh
 npm run typecheck
 npm test               # unit tests (Vitest)
-npm run fixture        # generate the bounding-box fixture in public/models-fixture
+npm run fixture        # generate the bounding-box fixture (synthetic rig and flexible lines) in public/models-fixture
 npm run e2e            # Playwright + axe, runs on the fixture
 npm run test:py        # exporter (fake bpy), shared id rule and rig slimmer tests
 ```
@@ -80,7 +80,7 @@ Source `.blend` files, engineering archives and the author's HTML viewers are ne
 
 - Geometry is the Blender export at frame 1 with the rig neutral, stored to within 0.011 mm (16-bit positions per part); measurements inherit that and the model's own estimates.
 - The rig assumes rigid parts move as steering × fork; the exporter verifies this against Blender at five combined poses (0.021 mm). Between 1° steer knots the rotation is blended element-wise, which is near-rigid but not exact.
-- Flexible hoses and leads are sampled on an 11 × 4 steer × fork grid and blended bilinearly between grid poses; while the rig is posed they cannot be picked and the section plane cuts them without a cap.
+- Flexible hoses and leads are sampled on an 11 × 4 steer × fork grid and blended bilinearly between grid poses.
 - The scene also has a `Rear bump mm` property that the exporter does not export yet, so rear-end movement is not shown; the rear sits as modelled at frame 1.
 - Shared-volume figures measure modelled overlap, not physical interference, and must not be summed.
 - No pin-to-pin circuits, actual clearances or seal compression are verified.
