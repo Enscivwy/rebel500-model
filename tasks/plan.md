@@ -25,20 +25,20 @@ model's own engineering tables as model-study estimates.
 ## Task list
 ### Phase 1: foundation
 - [x] T1 Converter: viewer payload -> per-assembly GLBs + parts.json (meshopt)
-- [ ] T2 Scaffold app, data layer (parts contract, catalog, search, tree, URL codec) + unit tests
-- [ ] T3 Scene: canvas, batched parts, streaming loader, camera, GPU picking, stats probe
-- [ ] T4 Shell UI: tree with search, inspector, status strip, shortcuts
+- [x] T2 Scaffold app, data layer (parts contract, catalog, search, tree, URL codec) + unit tests
+- [x] T3 Scene: canvas, batched parts, streaming loader, camera, GPU picking, stats probe
+- [x] T4 Shell UI: tree with search, inspector, status strip, shortcuts
 ### Checkpoint A: real bike loads, pick/inspect works, tests pass
-- [ ] T5 Hide/isolate/undo, display modes (shaded, ghost others, wireframe)
-- [ ] T6 Section plane, measure (distance, angle)
-- [ ] T7 Explode by assembly
+- [x] T5 Hide/isolate/undo, display modes (shaded, ghost others, wireframe)
+- [x] T6 Section plane, measure (distance, angle)
+- [x] T7 Explode by assembly
 ### Checkpoint B
-- [ ] T8 checks.json builder + Checks panel (brake sweep, shared volumes pair isolate, seals/kits, fits)
-- [ ] T9 Bookmarks, URL state, parts list CSV, screenshot
-- [ ] T10 Rig panel from rig.json (fixture rig for tests)
+- [x] T8 checks.json builder + Checks panel (brake sweep, shared volumes pair isolate, seals/kits, fits)
+- [x] T9 Bookmarks, URL state, parts list CSV, screenshot
+- [x] T10 Rig panel from rig.json (fixture rig for tests)
 ### Checkpoint C
-- [ ] T11 Blender exporter + fake-bpy tests + mac-export-prompt + scripts zip
-- [ ] T12 Fixture generator, Playwright + axe e2e, README
+- [x] T11 Blender exporter + fake-bpy tests + mac-export-prompt + scripts zip
+- [x] T12 Fixture generator, Playwright + axe e2e, README
 
 ## Risks
 | Risk | Impact | Mitigation |

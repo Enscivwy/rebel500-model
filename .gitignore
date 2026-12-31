@@ -62,3 +62,4 @@ __pycache__/
 
 # Local scratch scripts
 *.tmp.mjs
+*.tmp.sh
