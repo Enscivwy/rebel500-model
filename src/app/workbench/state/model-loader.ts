@@ -15,6 +15,17 @@ interface FileState {
   bytes: number;
   total: number;
   status: 'queued' | 'loading' | 'done' | 'failed';
+  /** `performance.now()` when the request went out and when the file was parsed; NaN until then. */
+  startedAt: number;
+  endedAt: number;
+}
+
+/** How long the files took, for the debug stats window. */
+export interface LoadTimings {
+  /** Each finished file: its URL, fetch-and-parse time and size. */
+  readonly files: readonly { readonly file: string; readonly ms: number; readonly bytes: number }[];
+  /** From the first request to the last file finished; `null` until one has finished. */
+  readonly totalMs: number | null;
 }
 
 /** Loading progress, for the status strip. */
@@ -60,6 +71,20 @@ export class ModelLoader {
     return { filesDone, filesTotal: this.files.size, bytesDone, bytesTotal, failed, busy: filesDone < this.files.size };
   });
 
+  /** Load times of the finished files (read on demand; not a signal). */
+  timings(): LoadTimings {
+    const files: { file: string; ms: number; bytes: number }[] = [];
+    let first = Number.POSITIVE_INFINITY;
+    let last = Number.NEGATIVE_INFINITY;
+    for (const f of this.files.values()) {
+      if (Number.isFinite(f.startedAt)) first = Math.min(first, f.startedAt);
+      if (f.status !== 'done') continue;
+      files.push({ file: f.url, ms: f.endedAt - f.startedAt, bytes: f.bytes });
+      last = Math.max(last, f.endedAt);
+    }
+    return { files, totalMs: files.length ? last - first : null };
+  }
+
   /**
    * Loads every assembly file, smallest assemblies first so the frame appears early.
    * @param catalog The bike.
@@ -71,17 +96,19 @@ export class ModelLoader {
       .map((file) => `${catalog.base}${file}`)
       .filter((url) => !this.files.has(url));
     if (wanted.length === 0) return;
-    for (const url of wanted) this.files.set(url, { url, bytes: 0, total: 0, status: 'queued' });
+    for (const url of wanted) this.files.set(url, { url, bytes: 0, total: 0, status: 'queued', startedAt: Number.NaN, endedAt: Number.NaN });
     this.tick.update((t) => t + 1);
     await runQueue(wanted, CONCURRENCY, async (url) => {
       const state = this.files.get(url);
       if (!state) return;
       try {
         state.status = 'loading';
+        state.startedAt = performance.now();
         const buffer = await this.fetchWithProgress(state);
         const gltf: GLTF = await this.loader.parseAsync(buffer, url.slice(0, url.lastIndexOf('/') + 1));
         this.registry.parts.add(gltf);
         state.status = 'done';
+        state.endedAt = performance.now();
         this.registry.geometryAdded();
       } catch (error: unknown) {
         state.status = 'failed';

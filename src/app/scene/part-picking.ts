@@ -3,6 +3,7 @@ import { injectStore } from 'angular-three';
 import type { Object3D, PerspectiveCamera } from 'three';
 import { MESH_SLOT } from '../data/pick-id';
 import type { Vec3 } from '../data/types';
+import { DebugStats } from '../workbench/state/debug-stats';
 import { MeasureStore } from '../workbench/state/measure-store';
 import { SceneRegistry } from '../workbench/state/scene-registry';
 import { SelectionStore } from '../workbench/state/selection-store';
@@ -28,6 +29,7 @@ export class PartPicking {
   private readonly registry = inject(SceneRegistry);
   private readonly selection = inject(SelectionStore);
   private readonly measure = inject(MeasureStore);
+  private readonly stats = inject(DebugStats);
   private idPicker: GpuPicker | null = null;
   private depthPicker: DepthPicker | null = null;
   private chain: Promise<unknown> = Promise.resolve();
@@ -81,14 +83,16 @@ export class PartPicking {
       if (!picker) return null;
       const parts = this.registry.parts;
       const meshes = this.registry.pickMeshes;
+      const start = performance.now();
       const id = await picker.pick(camera, parts.batches, x, y, width, height, meshes);
       this.store.snapshot.invalidate();
-      if (!id) return null;
-      if (id.batchIndex === MESH_SLOT) {
+      let partId: string | null = null;
+      if (id && id.batchIndex === MESH_SLOT) {
         const mesh = meshes[id.instanceId];
-        return mesh ? partIdOf(mesh) : null;
-      }
-      return parts.partAt(id);
+        partId = mesh ? partIdOf(mesh) : null;
+      } else if (id) partId = parts.partAt(id);
+      this.stats.recordPick(picker.lastPassMs, performance.now() - start, partId);
+      return partId;
     });
   }
 

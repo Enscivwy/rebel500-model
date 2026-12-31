@@ -2,6 +2,7 @@ import { CUSTOM_ELEMENTS_SCHEMA, Component, effect, inject } from '@angular/core
 import { NgtArgs, beforeRender, injectStore } from 'angular-three';
 import { Matrix4, Sphere, Vector3, type PerspectiveCamera } from 'three';
 import { BikeLayout } from '../workbench/state/bike-layout';
+import { DebugStats } from '../workbench/state/debug-stats';
 import { DisplayStore } from '../workbench/state/display-store';
 import { ModelData } from '../workbench/state/model-data';
 import { SceneRegistry } from '../workbench/state/scene-registry';
@@ -29,6 +30,7 @@ export class BikeMount {
   private readonly data = inject(ModelData);
   private readonly display = inject(DisplayStore);
   private readonly section = inject(SectionStore);
+  private readonly stats = inject(DebugStats);
   private readonly sphere = new Sphere();
   private readonly toTarget = new Vector3();
 
@@ -48,7 +50,10 @@ export class BikeMount {
     });
     effect(() => {
       this.registry.geometryVersion();
-      this.registry.parts.setPose(this.poses());
+      const start = performance.now();
+      const poses = this.poses();
+      this.registry.parts.setPose(poses);
+      this.stats.recordPose(performance.now() - start, poses.size);
       this.registry.invalidate();
     });
     effect(() => {

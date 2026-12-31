@@ -1,7 +1,7 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, DestroyRef, computed, inject } from '@angular/core';
 import { formatCount } from '../../data/format';
 import { ModelData } from '../state/model-data';
-import { StatsStore } from '../state/stats-store';
+import { DebugStats } from '../state/debug-stats';
 import { VisibilityStore } from '../state/visibility-store';
 
 /** The collapsible stats panel over the 3D view. */
@@ -25,12 +25,17 @@ import { VisibilityStore } from '../state/visibility-store';
   `,
 })
 export class StatsPanel {
-  private readonly stats = inject(StatsStore);
+  private readonly stats = inject(DebugStats);
   private readonly visibility = inject(VisibilityStore);
   private readonly data = inject(ModelData);
-  protected readonly fps = computed(() => `${Math.round(this.stats.render().fps)} fps`);
-  protected readonly calls = computed(() => formatCount(this.stats.render().drawCalls));
-  protected readonly triangles = computed(() => formatCount(this.stats.render().triangles));
+  protected readonly fps = computed(() => `${Math.round(this.stats.snapshot()?.frame.fps ?? 0)} fps`);
+  protected readonly calls = computed(() => formatCount(this.stats.snapshot()?.renderer?.drawCalls ?? 0));
+  protected readonly triangles = computed(() => formatCount(this.stats.snapshot()?.renderer?.triangles ?? 0));
+
+  constructor() {
+    this.stats.start();
+    inject(DestroyRef).onDestroy(() => this.stats.stop());
+  }
   protected readonly visible = computed(
     () => `${formatCount(this.visibility.shownCount())} of ${formatCount(this.data.catalog()?.parts.length ?? 0)}`,
   );

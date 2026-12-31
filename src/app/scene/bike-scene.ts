@@ -3,21 +3,21 @@ import { extend } from 'angular-three';
 import { AmbientLight, DirectionalLight, HemisphereLight } from 'three';
 import { BikeMount } from './bike-mount';
 import { CameraRig } from './camera-rig';
+import { DebugProbe } from './debug-probe';
 import { MeasureMarkers } from './measure-markers';
 import { PartPicking } from './part-picking';
 import { RigDeform } from './rig-deform';
-import { StatsProbe } from './stats-probe';
 
 extend({ AmbientLight, DirectionalLight, HemisphereLight });
 
 /**
  * The scene graph: soft studio light (no shadows), the orbit rig (no auto-spin), the
  * bike's batched parts, the rig's flexible lines, measure markers, picking and the
- * stats probe.
+ * debug stats probe.
  */
 @Component({
   selector: 'app-bike-scene',
-  imports: [BikeMount, CameraRig, MeasureMarkers, PartPicking, RigDeform, StatsProbe],
+  imports: [BikeMount, CameraRig, DebugProbe, MeasureMarkers, PartPicking, RigDeform],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `
     <ngt-hemisphere-light [intensity]="1.05" [color]="'#eef2f6'" [groundColor]="'#5d646c'" />
@@ -29,7 +29,7 @@ extend({ AmbientLight, DirectionalLight, HemisphereLight });
     <app-rig-deform />
     <app-measure-markers />
     <app-part-picking />
-    <app-stats-probe />
+    <app-debug-probe />
   `,
 })
 export class BikeScene {}
