@@ -1,0 +1,143 @@
+TASK: Export a Blender motorcycle model for a 3D web viewer (headless, no GUI work)
+
+You are an assistant with a terminal on this Mac. Follow the steps in order. Do not
+clone any repository, do not use git, and do not upload anything. Everything you need
+is in the Downloads folder. When you finish, report back as described in step 7.
+
+-------------------------------------------------------------------------------
+STEP 1. Find the model file
+-------------------------------------------------------------------------------
+The model is ~/Downloads/CMX500A_R21.blend (about 46 MB).
+
+    ls -la ~/Downloads/CMX500A_R21.blend
+
+If that exact name is missing, list the .blend files in ~/Downloads
+(ls -la ~/Downloads/*.blend), pick the one whose name is closest to CMX500A_R21
+(for example "CMX500A_R21 (1).blend"), tell the user which file you picked, and use
+that path wherever this prompt says ~/Downloads/CMX500A_R21.blend.
+
+Never save, modify or move the .blend file. The export script does not save it.
+
+-------------------------------------------------------------------------------
+STEP 2. Check the tools
+-------------------------------------------------------------------------------
+Blender 5.3.1 is required:
+
+    /Applications/Blender.app/Contents/MacOS/Blender --version
+
+The first line must say "Blender 5.3.1". If Blender is elsewhere, find it
+(mdfind "kMDItemCFBundleIdentifier == org.blenderfoundation.blender") and use that
+path below. If the version is not 5.3.1, stop and tell the user.
+
+A Python 3 for the check script (standard library only):
+
+    python3 --version
+
+If python3 is missing, use Blender's own Python instead:
+    ls /Applications/Blender.app/Contents/Resources/5.3/python/bin/
+and use the python3.* file listed there wherever this prompt says python3.
+
+-------------------------------------------------------------------------------
+STEP 3. Get the scripts
+-------------------------------------------------------------------------------
+The scripts are attached as ~/Downloads/rebel-export-scripts.zip.
+
+    cd ~/Downloads && unzip -o rebel-export-scripts.zip -d rebel-export-scripts
+    ls -la ~/Downloads/rebel-export-scripts
+
+You must see: export_rebel.py, model_common.py, check_export.py, OUTPUTS.md.
+(If the zip was already extracted by the browser, the folder may already exist; just
+confirm the four files are in ~/Downloads/rebel-export-scripts.)
+OUTPUTS.md documents every output file and field, if you need detail.
+
+-------------------------------------------------------------------------------
+STEP 4. Trial run (about 1 to 3 minutes)
+-------------------------------------------------------------------------------
+Exports the first 200 features only, to prove the script runs on this Blender:
+
+    cd ~/Downloads/rebel-export-scripts
+    /Applications/Blender.app/Contents/MacOS/Blender -b ~/Downloads/CMX500A_R21.blend \
+      --python-exit-code 1 -P export_rebel.py -- \
+      --out ~/Downloads/rebel500-export-trial --limit 200 --stages groups,parts,manifest \
+      2>&1 | tee ~/Downloads/rebel500-export-trial.log
+
+Expected: the log ends with "EXPORT OK" and the exit status is 0.
+Then:
+
+    python3 check_export.py ~/Downloads/rebel500-export-trial
+
+Expected for the trial: exactly one FAIL line, saying the part count is not about
+9,000 (that is normal for a 200-feature trial). Any other FAIL is a problem.
+
+If the run fails: show the error and the last 40 lines of the log
+(tail -40 ~/Downloads/rebel500-export-trial.log), retry the same command once, and
+if it fails again stop and report both outputs to the user.
+
+-------------------------------------------------------------------------------
+STEP 5. Full export (expect roughly 10 to 40 minutes; the rig stage is the slowest)
+-------------------------------------------------------------------------------
+    cd ~/Downloads/rebel-export-scripts
+    rm -rf ~/Downloads/rebel500-export
+    /usr/bin/time -p /Applications/Blender.app/Contents/MacOS/Blender -b ~/Downloads/CMX500A_R21.blend \
+      --python-exit-code 1 -P export_rebel.py -- --out ~/Downloads/rebel500-export \
+      2>&1 | tee ~/Downloads/rebel500-export.log
+
+Progress lines start with "inventory:", "groups:", "parts:" and "rig:". The log must
+end with "EXPORT OK". WARNING lines are allowed; copy them into your report.
+
+On failure: show the error and the last 40 lines of ~/Downloads/rebel500-export.log,
+retry once, and if it fails again stop and report.
+
+If check_export (step 6) says a file is over 50 MB, rerun this step with
+"--budget-mb 30" added after the --out argument.
+
+-------------------------------------------------------------------------------
+STEP 6. Check the outputs
+-------------------------------------------------------------------------------
+    python3 ~/Downloads/rebel-export-scripts/check_export.py ~/Downloads/rebel500-export
+    ls -la ~/Downloads/rebel500-export ~/Downloads/rebel500-export/groups
+    du -sh ~/Downloads/rebel500-export
+
+The check must end with "CHECK OK". The folder must contain exactly these outputs:
+
+  ~/Downloads/rebel500-export/
+    parts.json        JSON, "schema": 1, about 9,000 entries in "parts", 54 entries in
+                      "assemblies"; each part has id (p + 10 hex), name, assembly,
+                      triangles, bbox (6 numbers, metres) and file.
+    groups/*.glb      glTF 2.0 binaries, one or more per assembly (54 assemblies, so at
+                      least 54 files, for example groups/01-front-wheel.glb,
+                      groups/32-pgm-fi-and-harness.glb and possibly
+                      groups/32-pgm-fi-and-harness-02.glb). Every file under 50 MB.
+                      Total roughly 150 to 450 MB uncompressed (that is expected;
+                      compression happens later, not on this Mac).
+    rig.json          JSON, "schema": 1, with "tracks", "parts" and "checkedErrorMm"
+                      (must be under 0.05). If the log warned that the scene has no
+                      steering/fork properties, rig.json will be missing: report that.
+    rig-deform.glb    glTF binary with morph targets for the flexible hoses and leads
+                      (present only if the scene has flexible parts; report if absent).
+    manifest.json     file list with sizes and sha256, counts, timings, warnings.
+
+Sanity checks to report (read them from manifest.json and the check output):
+  - "parts" about 9,000 and "assemblies" 54
+  - "triangles" roughly 8 million (the source reports 8.1 million at 1/16 mm)
+  - rig counts: moving, tracks, flexible, checkedErrorMm
+  - the largest GLB size
+
+Optional visual check: drag one GLB (for example groups/01-front-wheel.glb) onto
+https://gltf-viewer.donmccurdy.com/ in a browser; it should show the front wheel.
+Do not upload anything anywhere else.
+
+-------------------------------------------------------------------------------
+STEP 7. Report back to the user
+-------------------------------------------------------------------------------
+Reply with:
+  1. The .blend path used and the Blender version line.
+  2. The full file list of ~/Downloads/rebel500-export with sizes (ls -la output for
+     the folder and groups/), and the total size (du -sh).
+  3. Stage timings from manifest.json ("timings_s") and the total time from
+     /usr/bin/time ("real").
+  4. The check_export.py output (all lines).
+  5. Every WARNING line from the log, and anything else odd.
+
+Do not delete ~/Downloads/rebel500-export. The trial folder
+~/Downloads/rebel500-export-trial may be deleted after a successful full export.
