@@ -5,8 +5,9 @@ import { RigStore } from '../state/rig-store';
 const ONE = new Intl.NumberFormat('en', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /**
- * The front-end rig: the scene's Steering deg and Fork stroke mm, as sliders. Needs
- * `rig.json` from the Blender export; without it the panel says so.
+ * The front-end rig: the scene's Steering deg and Fork stroke mm, as sliders that pose
+ * every rigid moving part and blend the flexible lines. Needs `rig.json` (the slimmed
+ * Blender rig); without it the panel says so.
  */
 @Component({
   selector: 'wb-rig-panel',
@@ -34,10 +35,7 @@ const ONE = new Intl.NumberFormat('en', { minimumFractionDigits: 1, maximumFract
           }
         </p>
       } @else {
-        <p class="m-0 text-small text-dim">
-          Steering and fork stroke need the rig from the Blender export (rig.json). This build shows the bike at rest: straight
-          steering and zero fork stroke.
-        </p>
+        <p class="m-0 text-small text-dim">This model folder has no rig.json, so steering and fork stroke are unavailable.</p>
       }
     </section>
   `,
@@ -48,8 +46,15 @@ export class RigPanel {
   protected readonly steerText = computed(() => `${ONE.format(this.rig.steer())}°`);
   protected readonly forkText = computed(() => `${ONE.format(this.rig.fork())} mm`);
   protected readonly checkText = computed(() => {
-    const err = this.data.rig()?.checkedErrorMm;
-    return err === null || err === undefined ? '' : `Largest difference from Blender at the checked poses: ${err.toFixed(3)} mm.`;
+    const rig = this.data.rig();
+    const checked = rig?.checkedErrorMm;
+    const slim = rig?.slimming;
+    return [
+      checked === null || checked === undefined ? '' : `Largest difference from Blender at the checked poses: ${checked.toFixed(3)} mm.`,
+      slim ? `The compact tables stay within ${slim.maxErrorMm.toFixed(4)} mm of the full export.` : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
   });
 
   protected value(event: Event): number {

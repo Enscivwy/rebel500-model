@@ -1,8 +1,13 @@
 /**
- * The front-end rig (`rig.json`, written by `tools/blender/export_rebel.py`): how
- * parts move with the scene's `Steering deg` and `Fork stroke mm` properties.
+ * The front-end rig (`rig.json`, schema 2): how parts move with the scene's
+ * `Steering deg` and `Fork stroke mm` properties.
  *
- * Rigid parts follow a *track*: a table of delta matrices sampled along each
+ * `tools/blender/export_rebel.py` samples a full table per track (schema 1, ~21 MB);
+ * `tools/data/slim_rig.py` merges duplicate tracks and drops samples that linear
+ * interpolation reproduces, verifies the result against the full tables and writes
+ * this compact form with its largest difference (`slimming.maxErrorMm`).
+ *
+ * Rigid parts follow a *track*: a table of delta matrices at knots along each
  * parameter, combined as `delta(steer, fork) = steerTable(steer) × forkTable(fork)`.
  * The exporter checks that rule against Blender's own evaluation at combined poses
  * and records the largest error. Flexible parts (hoses, leads) do not follow a
@@ -32,10 +37,24 @@ export interface RigParameter {
   readonly neutral: number;
 }
 
-/** Delta tables of one track, sampled at the rig's sample values. */
+/** Delta matrices at ascending knots of one parameter; one knot means a constant delta. */
+export interface RigTable {
+  readonly knots: readonly number[];
+  readonly matrices: readonly Mat4[];
+}
+
+/** The two tables of one track. */
 export interface RigTrack {
-  readonly steer: readonly Mat4[];
-  readonly fork: readonly Mat4[];
+  readonly steer: RigTable;
+  readonly fork: RigTable;
+}
+
+/** How the full exported tables were slimmed, and the largest difference it made. */
+export interface RigSlimming {
+  readonly method: string;
+  /** Largest difference from the full tables over every moving part and sampled pose, mm. */
+  readonly maxErrorMm: number;
+  readonly toleranceMm: number;
 }
 
 /** The sampled grid of the flexible parts' morph targets. */
@@ -51,15 +70,14 @@ export interface DeformGrid {
 export interface RigData {
   readonly steer: RigParameter;
   readonly fork: RigParameter;
-  /** Sample values of the steer and fork tables. */
-  readonly steerSamples: readonly number[];
-  readonly forkSamples: readonly number[];
   readonly tracks: readonly RigTrack[];
   /** Part id -> track index. */
   readonly partTrack: ReadonlyMap<string, number>;
   readonly deform: DeformGrid | null;
   /** Largest disagreement with Blender found by the exporter's check, mm. */
   readonly checkedErrorMm: number | null;
+  /** How the exported tables were slimmed; null when the file does not say. */
+  readonly slimming: RigSlimming | null;
   readonly note: string;
 }
 
@@ -91,34 +109,52 @@ function parameter(value: unknown, file: string, where: string): RigParameter {
   };
 }
 
-function matrices(value: unknown, count: number, file: string, where: string): Mat4[] {
-  if (!Array.isArray(value) || value.length !== count) throw new ContractError(file, `${where} must hold ${count} matrices`);
-  return value.map((m, i) => {
-    const list = numbers(m, file, `${where}[${i}]`);
-    if (list.length !== 16) throw new ContractError(file, `${where}[${i}] must be 16 numbers`);
-    return list;
-  });
+function matrix(value: unknown, file: string, where: string): Mat4 {
+  const list = numbers(value, file, where);
+  if (list.length !== 16) throw new ContractError(file, `${where} must be 16 numbers`);
+  return list;
 }
 
+function table(value: unknown, file: string, where: string): RigTable {
+  if (!isRecord(value)) throw new ContractError(file, `${where} must be an object with knots (at) and matrices (m)`);
+  const knots = numbers(value['at'], file, `${where}.at`);
+  ascending(knots, file, `${where}.at`);
+  const raw = value['m'];
+  if (!Array.isArray(raw) || raw.length !== knots.length) throw new ContractError(file, `${where}.m must hold ${knots.length} matrices`);
+  return { knots, matrices: raw.map((m, i) => matrix(m, file, `${where}.m[${i}]`)) };
+}
+
+function slimming(value: unknown): RigSlimming | null {
+  if (!isRecord(value) || typeof value['maxErrorMm'] !== 'number' || typeof value['toleranceMm'] !== 'number') return null;
+  return {
+    method: typeof value['method'] === 'string' ? value['method'] : '',
+    maxErrorMm: value['maxErrorMm'],
+    toleranceMm: value['toleranceMm'],
+  };
+}
+
+/** The `rig.json` schema the app reads (the exporter's full schema 1 goes through `npm run rig`). */
+export const RIG_SCHEMA = 2;
+
 /**
- * Validates `rig.json`.
+ * Validates `rig.json` (schema 2).
  * @param data The parsed JSON.
  * @param file Its path, for error messages.
- * @throws ContractError when the rig is malformed.
+ * @returns The rig.
+ * @throws ContractError when the rig is malformed, or is the exporter's unslimmed schema 1.
  */
 export function parseRig(data: unknown, file = 'rig.json'): RigData {
-  if (!isRecord(data) || data['schema'] !== 1) throw new ContractError(file, 'expected a schema 1 rig document');
-  const steerSamples = numbers(data['steerSamples'], file, 'steerSamples');
-  const forkSamples = numbers(data['forkSamples'], file, 'forkSamples');
-  ascending(steerSamples, file, 'steerSamples');
-  ascending(forkSamples, file, 'forkSamples');
+  if (isRecord(data) && data['schema'] === 1) {
+    throw new ContractError(file, 'is the full exporter rig (schema 1); slim it with `npm run rig` first');
+  }
+  if (!isRecord(data) || data['schema'] !== RIG_SCHEMA) throw new ContractError(file, `expected a schema ${RIG_SCHEMA} rig document`);
   const rawTracks = data['tracks'];
   if (!Array.isArray(rawTracks)) throw new ContractError(file, 'tracks must be a list');
   const tracks = rawTracks.map((t, i) => {
     if (!isRecord(t)) throw new ContractError(file, `tracks[${i}] must be an object`);
     return {
-      steer: matrices(t['steer'], steerSamples.length, file, `tracks[${i}].steer`),
-      fork: matrices(t['fork'], forkSamples.length, file, `tracks[${i}].fork`),
+      steer: table(t['steer'], file, `tracks[${i}].steer`),
+      fork: table(t['fork'], file, `tracks[${i}].fork`),
     };
   });
   const partTrack = new Map<string, number>();
@@ -144,12 +180,11 @@ export function parseRig(data: unknown, file = 'rig.json'): RigData {
   return {
     steer: parameter(params['steer'], file, 'parameters.steer'),
     fork: parameter(params['fork'], file, 'parameters.fork'),
-    steerSamples,
-    forkSamples,
     tracks,
     partTrack,
     deform,
     checkedErrorMm: typeof data['checkedErrorMm'] === 'number' ? data['checkedErrorMm'] : null,
+    slimming: slimming(data['slimming']),
     note: typeof data['note'] === 'string' ? data['note'] : '',
   };
 }
@@ -174,7 +209,7 @@ export function bracket(samples: readonly number[], value: number): { readonly i
   return { index: lo, t: (value - samples[lo]) / (samples[lo + 1] - samples[lo]) };
 }
 
-/** Element-wise blend of two matrices. Samples are 1° / 1 mm apart, so the blend stays near-rigid. */
+/** Element-wise blend of two matrices. Steer knots are 1° apart, so the blend stays near-rigid. */
 export function lerpMat(a: Mat4, b: Mat4, t: number): number[] {
   return a.map((v, i) => v + (b[i] - v) * t);
 }
@@ -192,10 +227,15 @@ export function mulMat(a: Mat4, b: Mat4): number[] {
   return out;
 }
 
-/** A table's matrix at a value, blended between the two nearest samples. */
-export function sampleTable(table: readonly Mat4[], samples: readonly number[], value: number): number[] {
-  const { index, t } = bracket(samples, value);
-  return lerpMat(table[index], table[Math.min(index + 1, table.length - 1)], t);
+/**
+ * A table's matrix at a value, blended between the two nearest knots (clamped at the ends).
+ * @param table The table.
+ * @param value The parameter value.
+ */
+export function sampleTable(table: RigTable, value: number): number[] {
+  const { index, t } = bracket(table.knots, value);
+  const m = table.matrices;
+  return lerpMat(m[index], m[Math.min(index + 1, m.length - 1)], t);
 }
 
 /**
@@ -207,7 +247,7 @@ export function sampleTable(table: readonly Mat4[], samples: readonly number[], 
  */
 export function rigPose(rig: RigData, steer: number, fork: number): Map<string, number[]> {
   const deltas = rig.tracks.map((track) =>
-    mulMat(sampleTable(track.steer, rig.steerSamples, steer), sampleTable(track.fork, rig.forkSamples, fork)),
+    mulMat(sampleTable(track.steer, steer), sampleTable(track.fork, fork)),
   );
   const out = new Map<string, number[]>();
   const isIdentity = deltas.map((m) => m.every((v, i) => Math.abs(v - IDENTITY[i]) < 1e-9));

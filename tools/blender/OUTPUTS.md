@@ -8,8 +8,10 @@ Two producers write the same files, so the app does not care which made them:
 | `tools/blender/export_rebel.py` | Blender 5.3.1, headless | evaluated Blender vertices at frame 1, float32 | `rig.json` and `rig-deform.glb` |
 
 `tools/data/build_checks.py` then writes `checks.json` from the engineering tables for
-either producer. `npm run compress` applies lossless meshopt compression to every GLB
-in `public/models/` (already compressed files are skipped).
+either producer. `npm run compress` quantises every GLB in `public/models/` (16-bit
+positions per part, 8-bit normals, morph targets included) and packs it with meshopt,
+checking each vertex against the export (0.02 mm geometry, 0.05 mm morph files; already
+compressed files are skipped). `npm run rig` slims `rig.json` (below).
 
 ## Frames and ids
 
@@ -53,7 +55,7 @@ One GLB per assembly; an assembly larger than `--budget-mb` (default 45) continu
 (double-sided PBR metallic-roughness from the material's viewport colour and its
 Principled BSDF metallic and roughness).
 
-## `rig.json` (Blender export only)
+## `rig.json` (Blender export only; full tables, schema 1)
 
 ```jsonc
 {
@@ -74,6 +76,30 @@ A rigid part's pose is `steerTable(steer) × forkTable(fork) × installed`. The 
 finds moving parts by comparing world matrices at probe poses, samples both tables,
 checks the product against Blender's own evaluation at combined poses and moves any
 part that disagrees by more than 0.05 mm to the deform grid.
+
+### Slimmed `rig.json` (schema 2, what the app reads)
+
+The full tables are too heavy to load (21.5 MB on R21), and on R21 the 1,068 exported
+tracks are two motions plus float noise of about 1e-7 m. `npm run rig`
+(`tools/data/slim_rig.py --rig <export>/rig.json --parts <export>/parts.json --out public/models/rig.json`)
+merges tracks that agree within 0.002 mm on their parts' box corners, drops table
+samples that linear interpolation reproduces, and verifies the result against the full
+tables on every moving part's 8 box corners at every steer sample × fork sample. It
+fails above 0.01 mm. The app refuses a schema 1 rig with a note to run it.
+
+```jsonc
+{
+  "schema": 2,
+  "parameters": { …as schema 1… },
+  "tracks": [ { "steer": { "at": [-35, …, 35], "m": [m16, …] },   // knots and their matrices
+                "fork":  { "at": [0, 121], "m": [m16, m16] } } ], // one knot = constant (identity)
+  "parts": { "<id>": <track index> },
+  "deform": { …as schema 1… },
+  "checkedErrorMm": 0.020895, "checkedPoses": [ … ],
+  "slimming": { "method": "…", "maxErrorMm": 0.0004, "toleranceMm": 0.01,
+                "sourceTracks": 1068, "verifiedParts": 1308, "verifiedPoses": 8662 }
+}
+```
 
 ## `rig-deform.glb`
 

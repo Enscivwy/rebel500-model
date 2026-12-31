@@ -5,9 +5,10 @@
 // Every part of public/models/parts.json is drawn as its bounding box (one unit cube
 // per finish, scaled per part), so the fixture has the real ids, names, assemblies
 // and part numbers at a size headless browsers draw quickly. checks.json is copied.
-// rig.json is SYNTHETIC: a made-up steering axis and fork axis from the assemblies'
-// boxes, only so the rig panel and its maths can be tested before the Blender export
-// supplies the real rig. The fixture is generated, so it is not committed.
+// rig.json is SYNTHETIC (schema 2, the app's compact rig): a made-up steering axis and
+// fork axis from the assemblies' boxes, so the rig panel and its maths are tested
+// without the real rig or its rig-deform.glb. The fixture is generated, so it is not
+// committed.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Document, NodeIO } from '@gltf-transform/core';
@@ -107,10 +108,10 @@ function syntheticRig(doc) {
   const rake = (RAKE_DEG * Math.PI) / 180;
   const axis = [-Math.sin(rake), Math.cos(rake), 0];
   const identity = translation([0, 0, 0]);
-  const steer = STEER_SAMPLES.map((deg) => rotationAbout(pivot, axis, deg));
+  const steer = { at: STEER_SAMPLES, m: STEER_SAMPLES.map((deg) => rotationAbout(pivot, axis, deg)) };
   const tracks = [
-    { steer, fork: FORK_SAMPLES.map(() => identity) },
-    { steer, fork: FORK_SAMPLES.map((mm) => translation(axis.map((c) => (c * mm) / 1000))) },
+    { steer, fork: { at: [0], m: [identity] } },
+    { steer, fork: { at: FORK_SAMPLES, m: FORK_SAMPLES.map((mm) => translation(axis.map((c) => (c * mm) / 1000))) } },
   ];
   const parts = {};
   for (const p of doc.parts) {
@@ -119,14 +120,12 @@ function syntheticRig(doc) {
     else if (STEERED.includes(code)) parts[p.id] = 0;
   }
   return {
-    schema: 1,
+    schema: 2,
     note: 'SYNTHETIC fixture rig for tests: made-up steering and fork axes. Not the model.',
     parameters: {
       steer: { property: 'Steering deg', label: 'Steering', unit: 'deg', min: -35, max: 35, neutral: 0 },
       fork: { property: 'Fork stroke mm', label: 'Fork stroke', unit: 'mm', min: 0, max: 121, neutral: 0 },
     },
-    steerSamples: STEER_SAMPLES,
-    forkSamples: FORK_SAMPLES,
     tracks,
     parts,
     deform: null,
