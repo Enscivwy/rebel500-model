@@ -52,22 +52,33 @@ export class BikeLayout {
     return rigPose(rig, this.rig.steer(), this.rig.fork());
   });
 
-  /** How a part is drawn now. */
-  readonly drawState = computed(() => {
+  /**
+   * How a part would be drawn from visibility, display mode, context and paints,
+   * wherever it is drawn: the batches, or the rig's posed flexible lines.
+   */
+  readonly partState = computed(() => {
     const shown = this.visibility.isShown();
     const mode = this.display.mode();
     const context = this.display.context();
     const selected = this.selection.selectedSet();
     const paints = this.checks.paints();
-    const deform = this.data.rig()?.deform;
-    const swapped = deform && this.rig.posed() && this.rig.deformReady() ? new Set(deform.parts) : null;
     return (id: string): DrawState => {
-      if (swapped?.has(id)) return 'off';
       if (!shown(id)) return context ? 'ghost' : 'off';
       if (paints.has(id)) return 'paint';
       if (mode === 'xray' && !selected.has(id)) return 'ghost';
       return 'solid';
     };
+  });
+
+  /**
+   * How a part's batched copy is drawn now: as {@link partState}, but off for the
+   * flexible lines while the rig draws them posed from `rig-deform.glb`.
+   */
+  readonly drawState = computed(() => {
+    const state = this.partState();
+    const deform = this.data.rig()?.deform;
+    const swapped = deform && this.rig.posed() && this.rig.deformReady() ? new Set(deform.parts) : null;
+    return (id: string): DrawState => (swapped?.has(id) ? 'off' : state(id));
   });
 
   /** Instance highlights: check paints, then selection, then hover. */

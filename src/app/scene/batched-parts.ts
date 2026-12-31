@@ -45,10 +45,21 @@ const HIGHLIGHT_COLOURS: Record<Highlight, Color> = {
   paintB: new Color(0xf08a24),
 };
 
+/**
+ * The colour a highlight gives a part: selection and hover multiply its finish's
+ * colour by it; check paints replace the colour with it.
+ * @param highlight The highlight.
+ * @returns A shared colour; copy it before changing it.
+ */
+export function highlightColour(highlight: Highlight): Color {
+  return HIGHLIGHT_COLOURS[highlight];
+}
+
 /** Opacity of ghosted parts. */
 export const GHOST_OPACITY = 0.1;
 const WHITE = new Color(1, 1, 1);
-const DRAWN: readonly DrawState[] = ['solid', 'paint'];
+/** Draw states that put a part on screen, where it can be picked. */
+export const DRAWN: readonly DrawState[] = ['solid', 'paint'];
 const GROWTH = 1.5;
 const INITIAL_CAPACITY = { instances: 1, vertices: 3, indices: 3 } as const;
 const TEXTURE_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap'] as const;
