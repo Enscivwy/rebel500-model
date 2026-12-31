@@ -41,6 +41,7 @@ export class UrlStateService {
     explode: this.explode.factor(),
     steer: this.rig.steer(),
     fork: this.rig.fork(),
+    debug: this.display.statsOpen(),
   }));
 
   /** The shareable state as a query string (no `?`). */
@@ -75,6 +76,7 @@ export class UrlStateService {
     this.explode.set(state.explode);
     this.rig.setSteer(state.steer);
     this.rig.setFork(state.fork);
+    this.display.statsOpen.set(state.debug);
     if (state.camera) {
       const cam = state.camera;
       queueMicrotask(() => this.registry.requestCamera({ kind: 'pose', position: cam.position, target: cam.target, fov: cam.fov }));

@@ -24,6 +24,12 @@ const SAMPLE: readonly Shortcut[] = [
 ];
 
 describe('shortcuts', () => {
+  it('toggles the debug stats window with the backtick or S', () => {
+    expect(matchShortcut(key('`'))).toBe('toggle-stats');
+    expect(matchShortcut(key('s'))).toBe('toggle-stats');
+    expect(chordKeys({ key: '`' })).toEqual(['`']);
+  });
+
   it('matches a shifted character without asking for Shift', () => {
     expect(matchShortcut(key('?', { shiftKey: true }), SAMPLE)).toBe('help');
   });

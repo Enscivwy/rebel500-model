@@ -13,6 +13,7 @@
  * | `sec` | section: axis, offset (m), `f` when flipped, such as `y,0.012,f` |
  * | `exp` | explode, 0 to 1 |
  * | `steer` / `fork` | rig: steering degrees, fork stroke mm |
+ * | `debug` | `1`: the debug stats window is open |
  */
 import type { CameraState, DisplayMode, SectionAxis, SectionState, Vec3, VisibilityState } from './types';
 
@@ -27,6 +28,8 @@ export interface UrlState {
   readonly explode: number;
   readonly steer: number;
   readonly fork: number;
+  /** Whether the debug stats window is open. */
+  readonly debug: boolean;
 }
 
 /** The state of a fresh workbench. */
@@ -40,6 +43,7 @@ export const EMPTY_URL_STATE: UrlState = {
   explode: 0,
   steer: 0,
   fork: 0,
+  debug: false,
 };
 
 /** Beyond this many characters, visibility lists are left out of the URL. */
@@ -96,6 +100,7 @@ export function encodeUrlState(state: UrlState): string {
   if (state.explode > 0) params.set('exp', round(state.explode, 3));
   if (state.steer !== 0) params.set('steer', round(state.steer, 2));
   if (state.fork !== 0) params.set('fork', round(state.fork, 2));
+  if (state.debug) params.set('debug', '1');
   return params.toString();
 }
 
@@ -127,5 +132,6 @@ export function decodeUrlState(query: string): UrlState {
     explode: finite(params.get('exp'), 0, 1) ?? 0,
     steer: finite(params.get('steer'), -90, 90) ?? 0,
     fork: finite(params.get('fork'), 0, 500) ?? 0,
+    debug: params.get('debug') === '1',
   };
 }

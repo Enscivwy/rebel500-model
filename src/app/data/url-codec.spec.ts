@@ -17,18 +17,20 @@ describe('url codec', () => {
       explode: 0.5,
       steer: -12.5,
       fork: 40,
+      debug: true,
     };
     expect(decodeUrlState(encodeUrlState(state))).toEqual(state);
   });
 
   it('ignores malformed values', () => {
-    const s = decodeUrlState('?cam=1,2,3&sel=ok.bad!id&mode=neon&sec=w,1&exp=7&steer=abc&hideasm=Bad Slug.good-one');
+    const s = decodeUrlState('?cam=1,2,3&sel=ok.bad!id&mode=neon&sec=w,1&exp=7&steer=abc&debug=yes&hideasm=Bad Slug.good-one');
     expect(s.camera).toBeNull();
     expect(s.selection).toEqual(['ok']);
     expect(s.mode).toBe('shaded');
     expect(s.section).toBeNull();
     expect(s.explode).toBe(1);
     expect(s.steer).toBe(0);
+    expect(s.debug).toBe(false);
     expect(s.visibility.hiddenGroups).toEqual(['good-one']);
   });
 

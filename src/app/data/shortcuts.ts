@@ -61,7 +61,12 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { command: 'search', chords: [{ key: '/' }], description: 'Search parts', section: 'General' },
   { command: 'toggle-parts', chords: [{ key: '[' }], description: 'Show or hide the parts panel', section: 'General' },
   { command: 'toggle-inspector', chords: [{ key: ']' }], description: 'Show or hide the inspector', section: 'General' },
-  { command: 'toggle-stats', chords: [{ key: 's' }], description: 'Show or hide the stats panel', section: 'General' },
+  {
+    command: 'toggle-stats',
+    chords: [{ key: '`' }, { key: 's' }],
+    description: 'Show or hide the debug stats window',
+    section: 'General',
+  },
   { command: 'escape', chords: [{ key: 'Escape' }], description: 'Close, cancel or clear the selection', section: 'General' },
   { command: 'focus', chords: [{ key: 'f' }], description: 'Frame the selection', section: 'Selection and visibility' },
   { command: 'frame-view', chords: [{ key: 'v' }], description: 'Frame the whole bike', section: 'Selection and visibility' },
