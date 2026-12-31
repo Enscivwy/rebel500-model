@@ -30,6 +30,7 @@
     "@angular/forms": "22.3.4",
     "@angular/platform-browser": "22.3.4",
     "@angular/router": "22.3.4",
+    "@fontsource/barlow-semi-condensed": "6.0.2",
     "@monogrid/gainmap-js": "3.7.5",
     "@pmndrs/vanilla": "1.25.0",
     "@use-gesture/vanilla": "10.3.1",
