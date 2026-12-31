@@ -28,4 +28,26 @@ test.describe('checks', () => {
     await expect(page.getByTestId('kit-table')).toContainText('Cylinder head gasket');
     await expect(page.getByTestId('fit-table')).toContainText('Main journal');
   });
+
+  test('keeps every Checks row inside the panel, long pair names truncated with the full name kept', async ({ page }) => {
+    await open(page);
+    await page.getByRole('tab', { name: 'Checks' }).click();
+    await page.getByRole('button', { name: /Show \d+ more/ }).click();
+    await page.getByText('Seal review,').click();
+    const panel = page.getByRole('tabpanel');
+    // Nothing in the panel reaches past its right edge, and the panel never scrolls sideways.
+    const overflow = await panel.evaluate((root) => {
+      const edge = root.getBoundingClientRect().right + 0.5;
+      const out = [...root.querySelectorAll('*')]
+        .filter((el) => el.getBoundingClientRect().right > edge)
+        .map((el) => `${el.tagName.toLowerCase()} "${(el.textContent ?? '').trim().slice(0, 60)}"`);
+      return { out: out.slice(0, 5), sideways: root.scrollWidth > root.clientWidth };
+    });
+    expect(overflow).toEqual({ out: [], sideways: false });
+    const row = page.getByRole('list', { name: /Pairs, largest shared volume first/ }).getByRole('button').first();
+    const label = await row.getAttribute('title');
+    expect(label).toMatch(/ and /);
+    await expect(row).toHaveAccessibleName(new RegExp(`^${(label ?? '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+    await expectNoAxeViolations(page);
+  });
 });

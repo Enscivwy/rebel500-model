@@ -18,8 +18,8 @@ export const TREE_ROW_HEIGHT = 28;
           <path d="M4 2.5 7.5 6 4 9.5" fill="none" stroke="currentColor" stroke-width="1.6" />
         </svg>
       </span>
-      <span class="min-w-0 flex-1 truncate font-medium">{{ item.title }}</span>
-      <span class="text-small text-dim">{{ item.count }}</span>
+      <span class="min-w-0 flex-1 truncate font-medium" [title]="item.title">{{ item.title }}</span>
+      <span class="shrink-0 text-small text-dim">{{ item.count }}</span>
       <wb-eye-toggle [state]="visibility()" [subject]="item.title" (toggled)="eyeToggled.emit()" />
     } @else {
       <span class="min-w-0 flex-1 truncate" [title]="item.part.name">{{ item.part.name }}</span>

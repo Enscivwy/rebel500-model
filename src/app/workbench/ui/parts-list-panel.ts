@@ -28,7 +28,7 @@ const TOP = 12;
         </thead>
         <tbody>
           @for (line of top(); track line.partNo) {
-            <tr><td>{{ line.partNo }}</td><td>{{ line.name }}</td><td class="num">{{ line.features }}</td></tr>
+            <tr><td class="whitespace-nowrap">{{ line.partNo }}</td><td>{{ line.name }}</td><td class="num">{{ line.features }}</td></tr>
           }
         </tbody>
       </table>

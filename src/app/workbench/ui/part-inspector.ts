@@ -103,11 +103,11 @@ const MM3 = new Intl.NumberFormat('en', { maximumSignificantDigits: 3 });
           @if (c.volumePairs.length) {
             <div>
               <h4 class="m-0 mb-1 text-small font-semibold">Shared volume with other assemblies</h4>
-              <ul class="m-0 grid list-none gap-1 p-0">
+              <ul class="m-0 grid list-none grid-cols-1 gap-1 p-0">
                 @for (pair of c.volumePairs.slice(0, pairLimit); track pair.a + pair.b) {
                   <li class="flex items-center gap-2">
                     <span class="min-w-0 flex-1 truncate" [title]="otherName(pair)">{{ otherName(pair) }}</span>
-                    <span class="text-small text-dim">{{ volume(pair) }}</span>
+                    <span class="shrink-0 text-small text-dim">{{ volume(pair) }}</span>
                     <button type="button" class="tool is-boxed" [attr.aria-label]="'Show pair with ' + otherName(pair)" (click)="showPair(pair)">Pair</button>
                   </li>
                 }

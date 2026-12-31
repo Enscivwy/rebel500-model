@@ -33,21 +33,22 @@ const MM3 = new Intl.NumberFormat('en', { maximumSignificantDigits: 4 });
           <span class="ml-auto text-small text-dim" aria-live="polite">{{ countText() }}</span>
         </div>
         @if (activeText(); as active) {
-          <p class="m-0 text-small" data-testid="active-pair">
+          <p class="m-0 text-small wrap-anywhere" data-testid="active-pair">
             <span class="inline-block size-2.5 rounded-full bg-pair-a" aria-hidden="true"></span> {{ active.a }}
             <span class="ml-1 inline-block size-2.5 rounded-full bg-pair-b" aria-hidden="true"></span> {{ active.b }}
           </p>
         }
-        <ol class="m-0 grid list-none gap-0.5 p-0" aria-label="Pairs, largest shared volume first">
+        <ol class="m-0 grid list-none grid-cols-1 gap-0.5 p-0" aria-label="Pairs, largest shared volume first">
           @for (pair of shown(); track pair.a + pair.b + pair.kind) {
-            <li>
+            <li class="min-w-0">
               <button
                 type="button"
                 class="tool w-full justify-between text-left"
+                [title]="pairLabel(pair)"
                 [attr.aria-pressed]="isActive(pair)"
                 (click)="open(pair)"
               >
-                <span class="min-w-0 flex-1 truncate">{{ name(pair.a) }} and {{ name(pair.b) }}</span>
+                <span class="min-w-0 flex-1 truncate">{{ pairLabel(pair) }}</span>
                 <span class="shrink-0 text-small text-dim">{{ volume(pair) }}</span>
               </button>
             </li>
@@ -101,6 +102,11 @@ export class VolumeChecks {
 
   protected name(id: string): string {
     return this.data.catalog()?.byId.get(id)?.name ?? id;
+  }
+
+  /** The pair as one line, "first and second"; the row's visible text and tooltip. */
+  protected pairLabel(pair: VolumePair): string {
+    return `${this.name(pair.a)} and ${this.name(pair.b)}`;
   }
 
   protected volume(pair: VolumePair): string {

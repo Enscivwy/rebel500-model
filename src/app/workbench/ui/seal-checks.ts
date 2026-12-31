@@ -22,7 +22,7 @@ import { WorkbenchCommands } from '../state/workbench-commands';
               <tr>
                 <td>{{ k.kit }}</td>
                 <td>{{ k.item }}<span class="block text-dim">{{ k.status }}</span></td>
-                <td>{{ k.partNo }}</td>
+                <td class="whitespace-nowrap">{{ k.partNo }}</td>
                 <td class="num">{{ k.parts.length + k.shared.length }}</td>
                 <td>
                   @if (k.parts.length + k.shared.length) {
@@ -44,7 +44,7 @@ import { WorkbenchCommands } from '../state/workbench-commands';
               @for (r of s.seals; track $index) {
                 <tr>
                   <td>{{ r.group }} / {{ r.callout }}</td>
-                  <td>{{ r.label }}<span class="block text-dim">{{ r.partNo }}</span></td>
+                  <td>{{ r.label }}<span class="block whitespace-nowrap text-dim">{{ r.partNo }}</span></td>
                   <td>{{ r.status }}</td>
                   <td>
                     @if (r.parts.length) {

@@ -150,8 +150,11 @@
   }
 
   /* A titled block inside a side panel. */
+  /* One column that may shrink below its content's width (minmax(0, 1fr)), so a long
+     name wraps or truncates inside the panel instead of widening the block past it. */
   .panel-block {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.625rem;
     padding: 0.75rem 0.875rem 1rem;
     border-top: 1px solid var(--color-rule);
@@ -220,6 +223,15 @@
   .rows td.num,
   .rows th.num {
     text-align: right;
+  }
+  /* Long names break anywhere rather than push the table wider than its panel;
+     numbers (and part-number cells marked whitespace-nowrap) stay on one line. */
+  .rows td {
+    overflow-wrap: anywhere;
+  }
+  .rows td.num {
+    overflow-wrap: normal;
+    white-space: nowrap;
   }
 
   /* Part tree rows: raised with a signal edge when selected, outlined when active. */
