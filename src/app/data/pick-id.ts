@@ -21,6 +21,27 @@ export const MAX_INSTANCE_ID = 2 ** INSTANCE_BITS - 1;
 export const MAX_BATCH_INDEX = 2 ** (32 - INSTANCE_BITS) - 2;
 
 /**
+ * The batch slot reserved for meshes drawn outside the batches, such as the rig's
+ * posed flexible lines: their pick id carries this slot and the mesh's index in the
+ * list handed to the picker as its instance id. Real batches stay below it.
+ */
+export const MESH_SLOT = MAX_BATCH_INDEX;
+
+/**
+ * The whole pick id of a loose mesh, as the pick shader's `pickBatch` uniform for a
+ * draw without batching (see {@link MESH_SLOT}).
+ * @param meshIndex The mesh's index in the picker's mesh list.
+ * @returns An unsigned 32-bit value.
+ * @throws RangeError when the index does not fit in the instance bits.
+ */
+export function meshPickId(meshIndex: number): number {
+  if (!Number.isInteger(meshIndex) || meshIndex < 0 || meshIndex > MAX_INSTANCE_ID) {
+    throw new RangeError(`Mesh index ${meshIndex} is outside 0 to ${MAX_INSTANCE_ID}.`);
+  }
+  return pickBatchBits(MESH_SLOT) + meshIndex;
+}
+
+/**
  * The high bits of every pick id in one batch, as the pick shader's `pickBatch`
  * uniform: (batch index + 1) shifted above the instance id. The shader adds the
  * instance id and writes the four bytes of the sum, most significant in red.

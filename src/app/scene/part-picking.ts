@@ -1,10 +1,12 @@
 import { Component, DestroyRef, effect, inject, untracked } from '@angular/core';
 import { injectStore } from 'angular-three';
 import type { Object3D, PerspectiveCamera } from 'three';
+import { MESH_SLOT } from '../data/pick-id';
 import type { Vec3 } from '../data/types';
 import { MeasureStore } from '../workbench/state/measure-store';
 import { SceneRegistry } from '../workbench/state/scene-registry';
 import { SelectionStore } from '../workbench/state/selection-store';
+import { partIdOf } from './batched-parts';
 import { DepthPicker } from './depth-picker';
 import { GpuPicker } from './gpu-picker';
 
@@ -15,7 +17,7 @@ const CLICK_TOLERANCE_PX = 4;
 export const PICK_EXCLUDED: Object3D[] = [];
 
 /**
- * GPU picking for the batched parts: hover names the part under the pointer, a click
+ * GPU picking for the batched parts and the rig's posed flexible lines: hover names the part under the pointer, a click
  * selects it (Shift adds or removes), and in measure mode a click also reads the
  * surface point from a one-pixel depth pass. Picks are serialised: a click made while
  * one is in flight waits its turn and is never dropped.
@@ -78,9 +80,15 @@ export class PartPicking {
       const { width, height } = this.store.snapshot.size;
       if (!picker) return null;
       const parts = this.registry.parts;
-      const id = await picker.pick(camera, parts.batches, x, y, width, height);
+      const meshes = this.registry.pickMeshes;
+      const id = await picker.pick(camera, parts.batches, x, y, width, height, meshes);
       this.store.snapshot.invalidate();
-      return id ? parts.partAt(id) : null;
+      if (!id) return null;
+      if (id.batchIndex === MESH_SLOT) {
+        const mesh = meshes[id.instanceId];
+        return mesh ? partIdOf(mesh) : null;
+      }
+      return parts.partAt(id);
     });
   }
 

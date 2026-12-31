@@ -1,4 +1,5 @@
 import { Service, signal } from '@angular/core';
+import type { Object3D } from 'three';
 import type { CameraState, Vec3 } from '../../data/types';
 import { BatchedParts } from '../../scene/batched-parts';
 
@@ -20,6 +21,11 @@ export type ScreenshotHandler = (scale: number) => Promise<Blob>;
 export class SceneRegistry {
   /** Every loaded part, batched by finish. */
   readonly parts = new BatchedParts();
+  /**
+   * Meshes drawn outside the batches that picking also reads, each carrying its
+   * part id (see `partIdOf`): the rig's flexible lines, set once they load.
+   */
+  pickMeshes: readonly Object3D[] = [];
   private invalidateFn: () => void = () => undefined;
   private screenshotFn: ScreenshotHandler | null = null;
   private serial = 0;

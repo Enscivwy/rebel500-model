@@ -1,7 +1,9 @@
 import {
   MAX_BATCH_INDEX,
   MAX_INSTANCE_ID,
+  MESH_SLOT,
   decodePickId,
+  meshPickId,
   pickBatchBits,
   type PickId,
 } from './pick-id';
@@ -46,5 +48,13 @@ describe('pick ids', () => {
     expect(() => pickBatchBits(MAX_BATCH_INDEX + 1)).toThrow(RangeError);
     expect(() => pickBatchBits(1.5)).toThrow(RangeError);
     expect(() => decodePickId([1, 2, 3])).toThrow(RangeError);
+  });
+
+  it('gives loose meshes their own slot, the mesh index as instance id', () => {
+    const packed = meshPickId(14);
+    const pixel = [packed >>> 24, (packed >>> 16) & 0xff, (packed >>> 8) & 0xff, packed & 0xff];
+    expect(decodePickId(pixel)).toEqual({ batchIndex: MESH_SLOT, instanceId: 14 });
+    expect(() => meshPickId(-1)).toThrow(RangeError);
+    expect(() => meshPickId(MAX_INSTANCE_ID + 1)).toThrow(RangeError);
   });
 });

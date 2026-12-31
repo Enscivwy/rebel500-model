@@ -8,34 +8,40 @@ import {
   type Scene,
   type WebGLRenderer,
 } from 'three';
-import { MAX_INSTANCE_ID, decodePickId, pickBatchBits, type PickId } from '../data/pick-id';
+import { MAX_INSTANCE_ID, MESH_SLOT, decodePickId, meshPickId, pickBatchBits, type PickId } from '../data/pick-id';
 import { compilePass, drawPixel } from './pixel-pass';
 
 /**
- * Writes each fragment's pick id (see `pick-id.ts`): the batch's bits from the
- * `pickBatch` uniform plus the instance id three.js's batching chunk reads for
- * this draw. Positions go through the same batching, projection and depth chunks
- * as the visible materials, and the same clipping planes, so what the pick sees
- * is what is on screen.
+ * Writes each fragment's pick id (see `pick-id.ts`): for a batch, the batch's bits
+ * from the `pickBatch` uniform plus the instance id three.js's batching chunk reads
+ * for this draw; for a loose mesh (a posed flexible line), the whole id from
+ * `pickBatch`. Positions go through the same batching, morph-target, projection and
+ * depth chunks as the visible materials, and the same clipping planes, so what the
+ * pick sees is what is on screen: a morphed mesh is picked in its blended shape,
+ * with the influences three.js uploads for it on every draw.
  * @see https://github.com/mrdoob/three.js/blob/r187/src/renderers/shaders/ShaderChunk/batching_pars_vertex.glsl.js
+ * @see https://github.com/mrdoob/three.js/blob/r187/src/renderers/shaders/ShaderChunk/morphtarget_vertex.glsl.js
  */
 const VERTEX_SHADER = /* glsl */ `
   #include <common>
   #include <batching_pars_vertex>
+  #include <morphtarget_pars_vertex>
   #include <logdepthbuf_pars_vertex>
   #include <clipping_planes_pars_vertex>
   uniform uint pickBatch;
   flat varying highp uint vPickId;
   void main() {
+    #include <morphinstance_vertex>
     #include <batching_vertex>
     #include <begin_vertex>
+    #include <morphtarget_vertex>
     #include <project_vertex>
     #include <logdepthbuf_vertex>
     #include <clipping_planes_vertex>
     #ifdef USE_BATCHING
       vPickId = pickBatch | uint(getIndirectIndex(gl_DrawID));
     #else
-      vPickId = 0u;
+      vPickId = pickBatch;
     #endif
   }`;
 
@@ -58,6 +64,8 @@ const FRAGMENT_SHADER = /* glsl */ `
  * same instances with the same visibility; see `drawPixel` for how the pass is
  * narrowed to one pixel and what it leaves stale. Every batch
  * material is made double-sided (see `BatchedParts`), so the pick material is too.
+ * Loose meshes passed to {@link pick} read back as {@link MESH_SLOT} with their index
+ * in that list; any other drawn object reads back as background.
  */
 export class GpuPicker {
   /** CPU time spent issuing the last id pass, in milliseconds. */
@@ -81,6 +89,8 @@ export class GpuPicker {
   /** The `pickBatch` value of each batch of the model being picked. */
   private batchBits = new WeakMap<Object3D, number>();
   private slotsFor: readonly BatchedMesh[] | null = null;
+  /** The whole pick id of each loose mesh of the current pick. */
+  private meshIds = new WeakMap<Object3D, number>();
 
   /**
    * @param renderer The stage renderer.
@@ -94,8 +104,8 @@ export class GpuPicker {
     // uniformsNeedUpdate re-uploads it although the material does not change.
     // https://threejs.org/docs/#api/en/materials/ShaderMaterial.uniformsNeedUpdate
     this.material.onBeforeRender = (_renderer, _scene, _camera, _geometry, object) => {
-      // Anything that is not one of the model's batches reads back as background.
-      this.material.uniforms['pickBatch'].value = this.batchBits.get(object) ?? 0;
+      // Anything that is not one of the model's batches or loose meshes reads back as background.
+      this.material.uniforms['pickBatch'].value = this.batchBits.get(object) ?? this.meshIds.get(object) ?? 0;
       this.material.uniformsNeedUpdate = true;
     };
   }
@@ -109,8 +119,12 @@ export class GpuPicker {
    * @param y Pixel row in CSS pixels from the canvas's top.
    * @param width Canvas width in CSS pixels.
    * @param height Canvas height in CSS pixels.
-   * @returns The id under the pixel, or `null` over the background.
-   * @throws RangeError when a batch holds more instances than a pick id carries.
+   * @param meshes Meshes drawn outside the batches that can be picked too, such as
+   *   the rig's posed flexible lines; hidden ones are not drawn, so never picked.
+   * @returns The id under the pixel, or `null` over the background. A loose mesh
+   *   reads back as `{ batchIndex: MESH_SLOT, instanceId: <index in meshes> }`.
+   * @throws RangeError when a batch holds more instances than a pick id carries,
+   *   or there are so many batches that one would take the loose meshes' slot.
    * @throws Error when the read-back fails, such as after the context is lost.
    */
   async pick(
@@ -120,8 +134,12 @@ export class GpuPicker {
     y: number,
     width: number,
     height: number,
+    meshes: readonly Object3D[] = [],
   ): Promise<PickId | null> {
     this.assignSlots(batches);
+    const meshIds = new WeakMap<Object3D, number>();
+    meshes.forEach((mesh, index) => meshIds.set(mesh, meshPickId(index)));
+    this.meshIds = meshIds;
     const start = performance.now();
     this.drawIds(camera, batches, x, y, width, height);
     this.lastPassMs = performance.now() - start;
@@ -152,6 +170,9 @@ export class GpuPicker {
     if (batches === this.slotsFor) return;
     const bits = new WeakMap<Object3D, number>();
     batches.forEach((batch, index) => {
+      if (index >= MESH_SLOT) {
+        throw new RangeError(`Batch ${batch.name} would take pick slot ${index}, which is kept for loose meshes.`);
+      }
       if (batch.maxInstanceCount > MAX_INSTANCE_ID + 1) {
         throw new RangeError(
           `Batch ${batch.name} has ${batch.maxInstanceCount} instances; a pick id carries ${MAX_INSTANCE_ID + 1}.`,

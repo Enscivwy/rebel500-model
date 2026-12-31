@@ -1,4 +1,4 @@
-import { CUSTOM_ELEMENTS_SCHEMA, Component, effect, inject, signal, untracked } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { NgtArgs } from 'angular-three';
 import { Color, DoubleSide, Group, type Material, type Mesh } from 'three';
 import { morphWeights } from '../data/rig';
@@ -30,8 +30,9 @@ interface FlexibleLine {
  * switched off meanwhile (see `BikeLayout`). Loaded on first use.
  *
  * While posed they behave like the batched parts: shown or hidden with their part,
- * tinted when selected, hovered or painted, and their materials paint the section's
- * cut face like the batches' (see `withSectionCap`).
+ * tinted when selected, hovered or painted, picked in their blended shape (they are
+ * handed to picking through `SceneRegistry.pickMeshes`), and their materials paint
+ * the section's cut face like the batches' (see `withSectionCap`).
  */
 @Component({
   selector: 'app-rig-deform',
@@ -97,6 +98,7 @@ export class RigDeform {
       }
       this.registry.invalidate();
     });
+    inject(DestroyRef).onDestroy(() => (this.registry.pickMeshes = []));
   }
 
   private async load(url: string): Promise<void> {
@@ -118,6 +120,7 @@ export class RigDeform {
         return { mesh, partId, tints };
       });
       this.lines.set(lines);
+      this.registry.pickMeshes = meshes;
       this.rig.deformReady.set(true);
     } catch (error: unknown) {
       console.error(`Could not load ${url}; flexible lines stay at rest.`, error);

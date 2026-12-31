@@ -44,4 +44,20 @@ test.describe('tools', () => {
     await expect(page.getByRole('complementary', { name: 'Panel' }).getByTestId('part-number')).toBeVisible({ timeout: 60_000 });
     await expect.poll(() => params(page).get('sel')).toMatch(/^p[0-9a-f]{10}$/);
   });
+
+  test('picks a posed flexible line where its morphs put it, and opens it in the inspector', async ({ page }) => {
+    // The fixture's synthetic rig-deform.glb shifts each flexible box by (0, fork mm, 4 × steer deg) mm
+    // (tools/make-fixture.mjs). "Front input • hose A" is 48 mm deep, so at steer 30° and fork 80 mm
+    // its posed box sits 120 mm to the side of the neutral one: only a morph-aware pick finds it.
+    const hose = { id: 'p7f3c9c6586', name: 'Front input • hose A', centre: [1.155, 0.915, 0.132] };
+    const posed = [hose.centre[0], hose.centre[1] + 0.08, hose.centre[2] + 0.12];
+    const eye = [posed[0] + 0.8, posed[1], posed[2]];
+    await open(page, `?iso=${hose.id}&steer=30&fork=80&cam=${[...eye, ...posed].join(',')},30`);
+    const c = await canvasCentre(page);
+    await expect(async () => {
+      await page.mouse.click(c.x, c.y);
+      await expect(page.getByRole('heading', { level: 2, name: hose.name })).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 60_000 });
+    await expect.poll(() => params(page).get('sel')).toBe(hose.id);
+  });
 });
