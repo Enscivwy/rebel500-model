@@ -31,7 +31,7 @@ const MM = new Intl.NumberFormat('en', { maximumFractionDigits: 0 });
         </div>
         <label class="grid gap-1">
           <span class="flex justify-between text-small"><span>Position</span><span class="text-dim">{{ position() }}</span></span>
-          <input type="range" [min]="range().min" [max]="range().max" [step]="0.0005" [value]="s.offset" (input)="setOffset($event)" />
+          <input type="range" aria-label="Section position" [min]="range().min" [max]="range().max" [step]="0.0005" [value]="s.offset" (input)="setOffset($event)" />
         </label>
         <button type="button" class="tool is-boxed justify-self-start" (click)="section.flip()">Keep the other side</button>
         <p class="m-0 text-small text-dim">The cut face of closed parts is painted; open shells show their inside in the same colour.</p>

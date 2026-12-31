@@ -21,11 +21,11 @@ const ONE = new Intl.NumberFormat('en', { minimumFractionDigits: 1, maximumFract
       @if (data.rig(); as r) {
         <label class="grid gap-1">
           <span class="flex justify-between text-small"><span>Steering</span><span class="text-dim" data-testid="rig-steer">{{ steerText() }}</span></span>
-          <input type="range" [min]="r.steer.min" [max]="r.steer.max" step="0.5" [value]="rig.steer()" (input)="rig.setSteer(value($event))" />
+          <input type="range" aria-label="Steering angle" [min]="r.steer.min" [max]="r.steer.max" step="0.5" [value]="rig.steer()" (input)="rig.setSteer(value($event))" />
         </label>
         <label class="grid gap-1">
           <span class="flex justify-between text-small"><span>Fork stroke</span><span class="text-dim" data-testid="rig-fork">{{ forkText() }}</span></span>
-          <input type="range" [min]="r.fork.min" [max]="r.fork.max" step="0.5" [value]="rig.fork()" (input)="rig.setFork(value($event))" />
+          <input type="range" aria-label="Fork stroke" [min]="r.fork.min" [max]="r.fork.max" step="0.5" [value]="rig.fork()" (input)="rig.setFork(value($event))" />
         </label>
         <p class="m-0 text-small text-dim">
           Driven by the model's own steering and fork properties. {{ checkText() }}

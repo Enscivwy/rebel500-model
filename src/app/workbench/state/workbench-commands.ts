@@ -105,7 +105,7 @@ export class WorkbenchCommands {
         this.explode.toggle();
         break;
       case 'toggle-measure':
-        this.measure.toggle();
+        this.toggleMeasure();
         break;
       case 'save-bookmark':
         this.bookmarks.add(this.url.query(), '', '', new Date());
@@ -132,6 +132,15 @@ export class WorkbenchCommands {
   isolateSelection(): void {
     const ids = this.selection.selected();
     if (ids.length) this.visibility.isolate(ids);
+  }
+
+  /** Turns the measure tool on (showing its list in the Tools tab) or off. */
+  toggleMeasure(): void {
+    this.measure.toggle();
+    if (this.measure.active()) {
+      this.display.inspectorOpen.set(true);
+      this.display.tab.set('tools');
+    }
   }
 
   /** Turns the section on through the middle of what is shown, or off. */

@@ -9,7 +9,7 @@ import { ExplodeStore } from '../state/explode-store';
       <h3 id="explode-title">Explode</h3>
       <label class="grid gap-1">
         <span class="flex justify-between text-small"><span>Separation of assemblies</span><span class="text-dim">{{ percent() }}</span></span>
-        <input type="range" min="0" max="1" step="0.01" aria-keyshortcuts="E" [value]="explode.factor()" (input)="set($event)" />
+        <input type="range" aria-label="Separation of assemblies" min="0" max="1" step="0.01" aria-keyshortcuts="E" [value]="explode.factor()" (input)="set($event)" />
       </label>
       <p class="m-0 text-small text-dim">Each assembly moves along the line from the bike's centre to its own centre. Parts inside an assembly stay together.</p>
     </section>

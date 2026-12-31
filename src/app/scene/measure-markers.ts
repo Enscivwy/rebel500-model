@@ -16,9 +16,9 @@ import { SceneRegistry } from '../workbench/state/scene-registry';
 import { PICK_EXCLUDED } from './part-picking';
 
 const POINT = new SphereGeometry(1, 12, 8);
-const POINT_MATERIAL = new MeshBasicMaterial({ color: 0x1c5fbf, depthTest: false });
-const PENDING_MATERIAL = new MeshBasicMaterial({ color: 0xe07a00, depthTest: false });
-const LINE_MATERIAL = new LineBasicMaterial({ color: 0x1c5fbf, depthTest: false });
+const POINT_MATERIAL = new MeshBasicMaterial({ color: 0x7cbcf0, depthTest: false });
+const PENDING_MATERIAL = new MeshBasicMaterial({ color: 0xf0c56a, depthTest: false });
+const LINE_MATERIAL = new LineBasicMaterial({ color: 0x7cbcf0, depthTest: false });
 
 /**
  * The measure tool's points and lines, drawn over the model (no depth test) and left
